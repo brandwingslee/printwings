@@ -1,5 +1,7 @@
 # PRINT WINGS — 웹사이트 (React + Supabase)
 
+**사이트:** https://printwings.netlify.app — `main` 에 push하면 Netlify가 자동 배포합니다.
+
 Figma `01. Home (Desktop)` 디자인을 구현하고 Supabase(PRINTWINGS 프로젝트)에 연결한 쇼핑몰입니다.
 
 ## 실행
