@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { supabase, errMsg, asset, siteUrl } from '../supabase'
 import { Field, Button, useUi } from '../components/ui'
 
@@ -34,6 +34,9 @@ export function Login() {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [resetMode, setResetMode] = useState(false)
+  const [sp] = useSearchParams()
+  const verified = sp.has('verified')
+  const linkError = sp.has('linkerror')
 
   const submit = async (e) => {
     e.preventDefault()
@@ -54,6 +57,8 @@ export function Login() {
 
   return (
     <AuthShell title={resetMode ? '비밀번호 찾기' : '로그인'} sub={resetMode ? '가입한 이메일로 재설정 링크를 보내드려요.' : 'PRINT WINGS 계정으로 로그인하세요.'}>
+      {verified && !resetMode && <p className="form-ok" role="status">이메일 인증이 완료됐어요. 가입한 이메일과 비밀번호로 로그인해 주세요.</p>}
+      {linkError && !resetMode && <p className="form-err" role="alert">링크가 만료되었거나 이미 사용됐어요. 로그인해 보시고, 안 되면 비밀번호 찾기를 이용해 주세요.</p>}
       <form className="form" onSubmit={submit}>
         <Field label="이메일"><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
         {!resetMode && <Field label="비밀번호"><input type="password" required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" /></Field>}

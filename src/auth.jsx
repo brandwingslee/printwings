@@ -31,7 +31,16 @@ export function AuthProvider({ children }) {
   }, [user])
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true) })
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session); setReady(true)
+      // 메일 인증 링크(?code=)로 들어온 뒤: 주소 정리, 다른 기기라 자동 로그인이 안 됐으면 로그인 화면으로 안내
+      const url = new URL(window.location.href)
+      if (url.searchParams.has('code') || url.searchParams.has('error_description')) {
+        const failed = url.searchParams.has('error_description')
+        const hash = data.session ? (window.location.hash || '#/') : `#/login?${failed ? 'linkerror' : 'verified'}=1`
+        window.location.replace(url.pathname + hash)
+      }
+    })
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s)
       // 비밀번호 재설정 메일 링크로 들어온 경우
