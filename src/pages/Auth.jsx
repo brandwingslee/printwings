@@ -42,7 +42,7 @@ export function Login() {
     e.preventDefault()
     setErr(''); setBusy(true)
     if (resetMode) {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: siteUrl() })
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: siteUrl('/reset') })
       setBusy(false)
       if (error) return setErr(errMsg(error))
       toast('비밀번호 재설정 메일을 보냈어요.')
@@ -93,7 +93,7 @@ export function Signup() {
       email: f.email, password: f.pw,
       options: {
         data: { name: f.name.trim(), phone: f.phone.trim(), company: f.company.trim(), marketing_opt_in: f.marketing },
-        emailRedirectTo: siteUrl(),
+        emailRedirectTo: siteUrl('/'),
       },
     })
     setBusy(false)

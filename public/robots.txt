@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /mypage
+Disallow: /cart
+
+Sitemap: https://printwings.netlify.app/sitemap.xml

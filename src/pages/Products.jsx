@@ -14,7 +14,7 @@ export default function Products() {
 
   useEffect(() => {
     setItems(null)
-    let query = supabase.from('products').select('*').order('sort')
+    let query = supabase.from('products').select('*').eq('is_active', true).order('sort')
     if (cat) query = query.eq('category', cat)
     if (q) query = query.or(`name.ilike.%${q.replace(/[%,()]/g, '')}%,summary.ilike.%${q.replace(/[%,()]/g, '')}%`)
     query.then(({ data }) => setItems(data || []))

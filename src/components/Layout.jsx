@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { asset } from '../supabase'
+import { asset, img, lines } from '../supabase'
 import { useAuth } from '../auth'
+import { useSettings } from '../settings'
 import { useUi } from './ui'
 
 export const NAV = [
@@ -29,17 +30,42 @@ const MEGA = [
   ['디자인 의뢰', null, ['로고 · BI/CI', '인쇄물 디자인', '패키지 디자인', '굿즈 디자인', '상세페이지 디자인']],
 ]
 
-export function Logo({ light }) {
+export function Logo({ light, onClick }) {
+  const { brand } = useSettings().s
   return (
-    <Link to="/" className={`logo ${light ? 'light' : ''}`} aria-label="PRINT WINGS 홈">
-      {!light && <span className="logo-mark"><img src={asset('logo-wing.svg')} alt="" /></span>}
-      <span className="logo-type"><b>PRINT</b><i>WINGS</i></span>
+    <Link to="/" className={`logo ${light ? 'light' : ''}`} aria-label={`${brand.name} 홈`} onClick={onClick}>
+      {brand.logoImage ? <img className="logo-img" src={img(brand.logoImage)} alt="" />
+        : !light && <span className="logo-mark"><img src={asset('logo-wing.svg')} alt="" /></span>}
+      <span className="logo-type"><b>{brand.logoBold}</b>{brand.logoLight && <i>{brand.logoLight}</i>}</span>
     </Link>
+  )
+}
+
+const SOCIAL = {
+  instagram: ['인스타그램', <svg key="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>],
+  youtube: ['유튜브', <svg key="y" viewBox="0 0 24 24" fill="currentColor"><path d="M22 8.2a3 3 0 0 0-2.1-2.1C18 5.6 12 5.6 12 5.6s-6 0-7.9.5A3 3 0 0 0 2 8.2 31 31 0 0 0 1.6 12 31 31 0 0 0 2 15.8a3 3 0 0 0 2.1 2.1c1.9.5 7.9.5 7.9.5s6 0 7.9-.5a3 3 0 0 0 2.1-2.1c.3-1.2.4-2.5.4-3.8s-.1-2.6-.4-3.8ZM10 15V9l5.2 3L10 15Z" /></svg>],
+  blog: ['블로그', <svg key="b" viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h16a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6l-2 3-2-3H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm3.5 4v7h2.3c1.6 0 2.5-.8 2.5-2 0-.8-.4-1.3-1-1.6.5-.3.8-.8.8-1.4 0-1.2-.9-2-2.4-2H7.5Zm1.6 1.3h.9c.6 0 .9.3.9.8s-.3.8-.9.8h-.9V8.3Zm0 2.8h1c.7 0 1 .3 1 .9s-.3.8-1 .8h-1v-1.7ZM13.5 7v7h1.6V7h-1.6Z" /></svg>],
+  facebook: ['페이스북', <svg key="f" viewBox="0 0 24 24" fill="currentColor"><path d="M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.3c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.2H8V12h2.6v9.8H14V12h2.7l.4-3.5H14Z" /></svg>],
+  x: ['X', <svg key="x" viewBox="0 0 24 24" fill="currentColor"><path d="M17.7 3h3.1l-6.8 7.7 8 10.3h-6.2l-4.9-6.3L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8L17.7 3Zm-1.1 16.2h1.7L7.4 4.7H5.6l11 14.5Z" /></svg>],
+  kakao: ['카카오톡 채널', <svg key="k" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.8 1.9 5.3 4.7 6.6l-1 3.6c-.1.3.3.6.6.4l4.3-2.8c.5.1.9.1 1.4.1 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /></svg>],
+}
+
+export function SocialLinks({ className = 'sns' }) {
+  const { social } = useSettings().s
+  const items = Object.keys(SOCIAL).filter((k) => social[k])
+  if (!items.length) return null
+  return (
+    <div className={className}>
+      {items.map((k) => (
+        <a key={k} href={social[k]} target="_blank" rel="noopener noreferrer" aria-label={SOCIAL[k][0]} title={SOCIAL[k][0]}>{SOCIAL[k][1]}</a>
+      ))}
+    </div>
   )
 }
 
 export function Header() {
   const { user, profile, cartCount, signOut } = useAuth()
+  const { s: st } = useSettings()
   const { open, toast } = useUi()
   const nav = useNavigate()
   const [q, setQ] = useState('')
@@ -56,10 +82,11 @@ export function Header() {
     <header className="site-header">
       <div className="utility">
         <div className="wrap utility-in">
-          <p><img src={asset('dot.svg')} alt="" width="6" height="6" /> 첫 주문 10% 할인 · 5만원 이상 무료배송 · 평일 오후 2시 이전 주문 당일 출고</p>
+          <p><img src={asset('dot.svg')} alt="" width="6" height="6" /> {st.announce}</p>
           <nav>
             {user ? (
               <>
+                {profile?.is_admin && <Link to="/admin" className="admin-link">관리자</Link>}
                 <span className="hello">{profile?.name || user.email}님</span>
                 <button onClick={logout}>로그아웃</button>
               </>
@@ -70,6 +97,7 @@ export function Header() {
               </>
             )}
             <Link to="/mypage?tab=orders">주문·배송조회</Link>
+            <Link to="/news">소식</Link>
             <button onClick={() => open('quote', { kind: 'bulk' })}>기업 단체주문</button>
             <Link to="/" state={{ scroll: 'cs' }}>고객센터</Link>
           </nav>
@@ -102,6 +130,7 @@ export function Header() {
             {NAV.filter((n) => n.slug !== 'goods').map((n) => (
               <NavLink key={n.slug} to={`/products/${n.slug}`} className="gnb-link">{n.name}</NavLink>
             ))}
+            <NavLink to="/news" className="gnb-link">소식</NavLink>
           </div>
           <button className="gnb-design" onClick={() => open('design', {})}>
             <img src={asset('i-pen.svg')} alt="" width="18" height="18" /> 디자인 의뢰
@@ -135,12 +164,14 @@ export function Header() {
       {drawer && (
         <div className="drawer-bg" onClick={() => setDrawer(false)}>
           <aside className="drawer" onClick={(e) => e.stopPropagation()}>
-            <div className="drawer-head"><Logo /><button className="icon-btn" onClick={() => setDrawer(false)} aria-label="닫기">✕</button></div>
+            <div className="drawer-head"><Logo onClick={() => setDrawer(false)} /><button className="icon-btn" onClick={() => setDrawer(false)} aria-label="닫기">✕</button></div>
             <div className="drawer-auth">
               {user ? <><span>{profile?.name || user.email}님</span><button onClick={() => { setDrawer(false); logout() }}>로그아웃</button></>
                 : <><Link to="/login" onClick={() => setDrawer(false)}>로그인</Link><Link to="/signup" onClick={() => setDrawer(false)}>회원가입</Link></>}
             </div>
+            {profile?.is_admin && <Link to="/admin" className="accent" onClick={() => setDrawer(false)}>관리자 대시보드</Link>}
             {NAV.map((n) => <Link key={n.slug} to={`/products/${n.slug}`} onClick={() => setDrawer(false)}>{n.name}</Link>)}
+            <Link to="/news" onClick={() => setDrawer(false)}>소식 · 블로그</Link>
             <button className="accent" onClick={() => { setDrawer(false); open('design', {}) }}>디자인 의뢰</button>
             <button onClick={() => { setDrawer(false); open('quote', { kind: 'bulk' }) }}>기업 단체주문</button>
           </aside>
@@ -152,10 +183,11 @@ export function Header() {
 
 export function Footer() {
   const { open } = useUi()
+  const { s: st } = useSettings()
   const cols = [
     ['제품', NAV.slice(0, 7).filter((n) => n.slug !== 'envelope').map((n) => [n.name, `/products/${n.slug}`])],
     ['서비스', [['디자인 의뢰', 'design'], ['템플릿', '/products'], ['기업 단체주문', 'bulk'], ['샘플 신청', 'sample']]],
-    ['고객지원', [['공지사항', '#cs'], ['자주 묻는 질문', '#cs'], ['1:1 문의', '/mypage?tab=inquiry'], ['파일 제작 가이드', '#process']]],
+    ['고객지원', [['공지사항', '/news?c=notice'], ['소식 · 블로그', '/news'], ['1:1 문의', '/mypage?tab=inquiry'], ['파일 제작 가이드', '#process']]],
     ['회사', [['회사 소개', 'brochure'], ['제휴 문의', 'bulk'], ['채용', '#'], ['이용약관', '#'], ['개인정보처리방침', '#']]],
   ]
   const act = (to) => {
@@ -170,7 +202,7 @@ export function Footer() {
         <div className="footer-top">
           <div>
             <Logo light />
-            <p className="footer-copy">디자인부터 인쇄, 굿즈 제작까지<br />브랜드의 모든 접점을 만듭니다.</p>
+            <p className="footer-copy">{lines(st.brand.footerCopy)}</p>
           </div>
           <div className="footer-cols">
             {cols.map(([t, items]) => (
@@ -185,11 +217,8 @@ export function Footer() {
         </div>
         <hr />
         <div className="footer-bottom">
-          <p>프린트윙스 | 대표 이태호 | 사업자등록번호 105-03-60662 | 통신판매업신고 제2021-서울종로-1066호<br />
-            서울특별시 종로구 자하문로 276 부원빌딩 4층 | brandwingslee@gmail.com | © 2026 PRINT WINGS. All rights reserved.</p>
-          <div className="sns">
-            {[1, 2, 3].map((i) => <span key={i}><img src={asset(`sns-${i}.svg`)} alt="" width="18" height="18" /></span>)}
-          </div>
+          <p>{lines(st.footer.company)}</p>
+          <SocialLinks />
         </div>
       </div>
     </footer>

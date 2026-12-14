@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase, productImg, won, errMsg } from '../supabase'
 import { useAuth } from '../auth'
 import { useUi, Modal, Field, Button } from './ui'
+import { useSettings } from '../settings'
 
 const PAPERS = {
   namecard: ['스노우 250g', '랑데뷰 240g', '반누보 250g', '모조 220g'],
@@ -137,13 +138,9 @@ export function QuoteModal({ kind = 'quick', product = '', onClose }) {
   )
 }
 
-export const PLANS = [
-  { id: 'logo', name: '로고 · BI', desc: '시안 3종 · 수정 3회 · 원본 제공', price: '390,000원~' },
-  { id: 'print', name: '명함 · 인쇄물 디자인', desc: '템플릿 커스텀부터 전문 디자인까지', price: '49,000원~' },
-  { id: 'package', name: '패키지 · 굿즈 디자인', desc: '제작까지 원스톱 · 샘플 제공', price: '190,000원~' },
-]
 
 export function DesignModal({ plan = 'logo', onClose }) {
+  const PLANS = useSettings().s.plans
   const { user, profile } = useAuth()
   const { toast } = useUi()
   const [f, setF] = useState({ plan, name: profile?.name || '', phone: profile?.phone || '', email: user?.email || '', brand: profile?.company || '', brief: '', due_date: '' })

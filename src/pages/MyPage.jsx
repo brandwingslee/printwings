@@ -6,11 +6,11 @@ import { Field, Button, useUi } from '../components/ui'
 import ProductCard from '../components/ProductCard'
 
 const TABS = [['orders', '주문 · 배송'], ['wish', '찜'], ['quotes', '견적 문의'], ['design', '디자인 의뢰'], ['inquiry', '1:1 문의'], ['profile', '회원 정보']]
-const ORDER_ST = { pending: '입금 대기', paid: '결제 완료', designing: '시안 작업', printing: '인쇄 · 제작', shipped: '배송 중', delivered: '배송 완료', cancelled: '주문 취소' }
-const REQ_ST = { received: '접수', quoted: '견적 발송', closed: '종료', consulting: '상담 중', in_progress: '작업 중', done: '완료' }
-const PLAN = { logo: '로고 · BI', print: '명함 · 인쇄물', package: '패키지 · 굿즈' }
-const KIND = { quick: '빠른 견적', bulk: '대량 견적', brochure: '소개서 요청' }
-const INQ_CAT = { order: '주문', shipping: '배송', file: '파일 · 인쇄', refund: '취소 · 환불', etc: '기타' }
+export const ORDER_ST = { pending: '입금 대기', paid: '결제 완료', designing: '시안 작업', printing: '인쇄 · 제작', shipped: '배송 중', delivered: '배송 완료', cancelled: '주문 취소' }
+export const REQ_ST = { received: '접수', quoted: '견적 발송', closed: '종료', consulting: '상담 중', in_progress: '작업 중', done: '완료' }
+export const PLAN = { logo: '로고 · BI', print: '명함 · 인쇄물', package: '패키지 · 굿즈' }
+export const KIND = { quick: '빠른 견적', bulk: '대량 견적', brochure: '소개서 요청' }
+export const INQ_CAT = { order: '주문', shipping: '배송', file: '파일 · 인쇄', refund: '취소 · 환불', etc: '기타' }
 const d = (s) => new Date(s).toLocaleDateString('ko-KR')
 
 export default function MyPage() {

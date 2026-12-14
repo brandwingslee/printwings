@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from './supabase'
 
 const AuthCtx = createContext(null)
@@ -11,6 +12,7 @@ export function AuthProvider({ children }) {
   const [wish, setWish] = useState(new Set())
 
   const user = session?.user ?? null
+  const nav = useNavigate()
 
   const refreshCart = useCallback(async () => {
     if (!user) { setCartCount(0); return }
@@ -37,17 +39,16 @@ export function AuthProvider({ children }) {
       const url = new URL(window.location.href)
       if (url.searchParams.has('code') || url.searchParams.has('error_description')) {
         const failed = url.searchParams.has('error_description')
-        const hash = data.session ? (window.location.hash || '#/') : `#/login?${failed ? 'linkerror' : 'verified'}=1`
-        window.location.replace(url.pathname + hash)
+        nav(data.session ? url.pathname : `/login?${failed ? 'linkerror' : 'verified'}=1`, { replace: true })
       }
     })
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s)
       // 비밀번호 재설정 메일 링크로 들어온 경우
-      if (event === 'PASSWORD_RECOVERY') window.location.hash = '#/reset'
+      if (event === 'PASSWORD_RECOVERY') nav('/reset', { replace: true })
     })
     return () => sub.subscription.unsubscribe()
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { refreshProfile(); refreshCart(); refreshWish() }, [refreshProfile, refreshCart, refreshWish])
 
