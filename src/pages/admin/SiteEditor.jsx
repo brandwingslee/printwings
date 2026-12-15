@@ -114,9 +114,9 @@ export default function SiteEditor() {
           <div className="acard">
             <h2>메인 배너 (슬라이드)</h2>
             <div className="af2">{T('hero.eyebrow', '작은 머리글')}{T('hero.primaryCta', '주 버튼 글자')}{T('hero.secondaryCta', '보조 버튼 글자')}</div>
-            <div className="af"><span>오른쪽 이미지 (비우면 기본 일러스트)</span><ImageInput value={d.hero.image} onChange={(v) => up('hero.image', v)} folder="hero" /></div>
-            <ListEditor items={d.hero.slides} onChange={(v) => up('hero.slides', v)} max={8} newItem={{ title: '새 슬라이드 제목\n두 번째 줄', desc: '설명 문구' }} title={(x, i) => `슬라이드 ${i + 1}`}
-              fields={[{ k: 'title', label: '제목 (엔터로 줄바꿈)', type: 'textarea', wide: true }, { k: 'desc', label: '설명', type: 'textarea', wide: true }, { k: 'image', label: '이 슬라이드 전용 이미지 (선택)', type: 'image', wide: true }]} />
+            <div className="af"><span>모든 슬라이드 공통 이미지 (선택 · 슬라이드 이미지가 없을 때 사용)</span><ImageInput value={d.hero.image} onChange={(v) => up('hero.image', v)} folder="hero" /></div>
+            <ListEditor items={d.hero.slides} onChange={(v) => up('hero.slides', v)} max={8} newItem={{ title: '새 슬라이드 제목\n두 번째 줄', desc: '설명 문구', badge: '', image: '' }} title={(x, i) => `슬라이드 ${i + 1}`}
+              fields={[{ k: 'title', label: '제목 (엔터로 줄바꿈)', type: 'textarea', wide: true }, { k: 'desc', label: '설명', type: 'textarea', wide: true }, { k: 'badge', label: '강조 배지 (선택, 예: 오늘 출고)' }, { k: 'image', label: '이 슬라이드 이미지 (비우면 기본 일러스트)', type: 'image', wide: true }]} />
             <h3>배너 아래 숫자</h3>
             <ListEditor items={d.hero.stats} onChange={(v) => up('hero.stats', v)} max={4} newItem={{ value: '0', label: '항목' }} title={(x) => x.label}
               fields={[{ k: 'value', label: '숫자' }, { k: 'label', label: '설명' }]} />

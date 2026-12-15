@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase, asset, img, lines } from '../supabase'
 import { Button, SectionHead, useUi } from '../components/ui'
@@ -49,25 +49,44 @@ export default function Home() {
 
   useEffect(() => { if (loaded) setPageMeta(st) }, [loaded, st])
 
-  useEffect(() => {
-    const id = setInterval(() => setSlide((s) => (s + 1) % SLIDES.length), 6000)
-    return () => clearInterval(id)
-  }, [slide])
+  const [dir, setDir] = useState(1)
+  const [prev, setPrev] = useState(-1)
+  const [paused, setPaused] = useState(false)
+  const heroRef = useRef(null)
+  const drag = useRef(null)
+  const N = SLIDES.length
+  const cur = slide % N
+  const go = (to, d) => { const n = ((to % N) + N) % N; if (n === cur) return; setDir(d ?? (n > cur ? 1 : -1)); setPrev(cur); setSlide(n) }
+  const next = () => go(cur + 1, 1)
+  const back = () => go(cur - 1, -1)
+  const onMove = (e) => {
+    const r = heroRef.current?.getBoundingClientRect(); if (!r) return
+    heroRef.current.style.setProperty('--mx', ((e.clientX - r.left) / r.width - .5).toFixed(3))
+    heroRef.current.style.setProperty('--my', ((e.clientY - r.top) / r.height - .5).toFixed(3))
+  }
 
   const cats = TABS[tab][1]
   const shown = products.filter((p) => !cats || cats.includes(p.category)).slice(0, 8)
-  const s = SLIDES[slide % SLIDES.length]
+  const s = SLIDES[cur]
   const md = (d) => { const x = new Date(d); return `${String(x.getMonth() + 1).padStart(2, '0')}.${String(x.getDate()).padStart(2, '0')}` }
 
   return (
     <main>
       {/* HERO */}
-      <section className="hero">
+      <section className={`hero ${paused ? 'paused' : ''}`} ref={heroRef} aria-roledescription="carousel" aria-label="메인 배너"
+        onMouseMove={onMove} onPointerEnter={(e) => e.pointerType === 'mouse' && setPaused(true)} onPointerLeave={(e) => { if (e.pointerType !== 'mouse') return; setPaused(false); heroRef.current?.style.setProperty('--mx', 0); heroRef.current?.style.setProperty('--my', 0) }}
+        onFocus={() => setPaused(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setPaused(false)}
+        onKeyDown={(e) => { if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') back() }}
+        onDragStart={(e) => e.preventDefault()} onPointerCancel={() => { drag.current = null }}
+        onPointerDown={(e) => { drag.current = e.clientX }} onPointerUp={(e) => { if (drag.current == null) return; const dx = e.clientX - drag.current; drag.current = null; if (Math.abs(dx) > 50) (dx < 0 ? next() : back()) }}>
+        <div className="hero-orb" style={{ '--i': cur }} aria-hidden="true" />
         <div className="wrap hero-in">
-          <div className="hero-copy">
+          <div className="hero-copy" aria-live="polite">
             <p className="eyebrow line">{st.hero.eyebrow}</p>
-            <h1 key={slide} className="fade">{lines(s.title)}</h1>
-            <p className="hero-desc">{lines(s.desc)}</p>
+            <div className="hero-text" key={cur}>
+              <h1>{String(s.title || '').split('\n').map((l, i) => <span key={i} className="ln"><span style={{ animationDelay: `${.08 + i * .12}s` }}>{l}</span></span>)}</h1>
+              <p className="hero-desc rise" style={{ animationDelay: '.32s' }}>{lines(s.desc)}</p>
+            </div>
             <div className="row-btns">
               <Button onClick={() => open('design', {})}>{st.hero.primaryCta}</Button>
               <Link to="/products" className="btn btn-outline"><span>{st.hero.secondaryCta}</span></Link>
@@ -76,24 +95,42 @@ export default function Home() {
               {st.hero.stats.map((x, i) => <div key={i}><b>{x.value}</b><span>{x.label}</span></div>)}
             </div>
           </div>
-          {s.image || st.hero.image ? (
-            <div className="hero-photo"><img key={slide} className="fade" src={img(s.image || st.hero.image)} alt="" /></div>
-          ) : (
-          <div className="hero-visual" aria-hidden="true">
-            <div className="hv-bg" />
-            <div className="hv-poster"><p>MAKE<br />IT<br />REAL.</p><img src={asset('hero-ellipse.svg')} alt="" /></div>
-            <div className="hv-card"><b>PRINT WINGS</b><p>Brand Designer<br />hello@printwings.kr</p><img src={asset('hero-dot.svg')} alt="" /></div>
-            <div className="hv-cream"><p>Hello,<br />World.</p></div>
-            <div className="hv-sticker"><img src={asset('hero-sticker.svg')} alt="" /><p>NEW<br />GOODS</p></div>
+          <div className="hero-stage" style={{ '--dir': dir }} aria-hidden="true">
+            {SLIDES.map((sl, i) => {
+              const photo = sl.image || st.hero.image
+              return (
+                <div key={i} className={`hero-slide ${i === cur ? 'is-active' : i === prev ? 'is-prev' : ''}`}>
+                  <div className="hero-par">
+                    {photo ? (
+                      <div className="hero-photo"><span className="hp-ring" /><span className="hp-dot" /><div className="hp-frame"><img src={img(photo)} alt="" draggable="false" /></div></div>
+                    ) : (
+                      <div className="hero-visual">
+                        <div className="hv-bg" />
+                        <div className="hv-poster hv-a"><p>MAKE<br />IT<br />REAL.</p><img src={asset('hero-ellipse.svg')} alt="" /></div>
+                        <div className="hv-card hv-b"><b>PRINT WINGS</b><p>Brand Designer<br />hello@printwings.kr</p><img src={asset('hero-dot.svg')} alt="" /></div>
+                        <div className="hv-cream hv-c"><p>Hello,<br />World.</p></div>
+                        <div className="hv-sticker hv-d"><img src={asset('hero-sticker.svg')} alt="" /><p>NEW<br />GOODS</p></div>
+                      </div>
+                    )}
+                  </div>
+                  {sl.badge && <span className="hero-badge">{sl.badge}</span>}
+                </div>
+              )
+            })}
           </div>
-          )}
         </div>
         <div className="wrap slider-ind">
-          <b>{String((slide % SLIDES.length) + 1).padStart(2, '0')}</b>
-          <span className="bar"><i style={{ width: `${(((slide % SLIDES.length) + 1) / SLIDES.length) * 100}%` }} /></span>
-          <span>{String(SLIDES.length).padStart(2, '0')}</span>
-          <button onClick={() => setSlide((slide + SLIDES.length - 1) % SLIDES.length)} aria-label="이전 슬라이드"><img src={asset('i-prev.svg')} alt="" /></button>
-          <button onClick={() => setSlide((slide + 1) % SLIDES.length)} aria-label="다음 슬라이드"><img src={asset('i-next.svg')} alt="" /></button>
+          <b>{String(cur + 1).padStart(2, '0')}</b>
+          <span className="hero-dots">
+            {SLIDES.map((_, i) => (
+              <button key={i} className={i === cur ? 'on' : i < cur ? 'done' : ''} onClick={() => go(i)} aria-label={`${i + 1}번 슬라이드`} aria-current={i === cur}>
+                <i key={`${cur}-${i}`} onAnimationEnd={i === cur && N > 1 ? next : undefined} />
+              </button>
+            ))}
+          </span>
+          <span>{String(N).padStart(2, '0')}</span>
+          <button className="arrow" onClick={back} aria-label="이전 슬라이드"><img src={asset('i-prev.svg')} alt="" /></button>
+          <button className="arrow" onClick={next} aria-label="다음 슬라이드"><img src={asset('i-next.svg')} alt="" /></button>
         </div>
       </section>
 

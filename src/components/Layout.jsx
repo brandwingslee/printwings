@@ -4,6 +4,7 @@ import { asset, img, lines } from '../supabase'
 import { useAuth } from '../auth'
 import { useSettings } from '../settings'
 import { useUi } from './ui'
+import { MEGA } from '../catalog'
 
 export const NAV = [
   { slug: 'namecard', name: '명함' },
@@ -17,18 +18,6 @@ export const NAV = [
   { slug: 'sign', name: '현수막·사인' },
 ]
 
-const MEGA = [
-  ['명함', 'namecard', ['일반 명함', '고급지 명함', '후가공 명함(박·형압)', '투명 · 메탈 명함', '쿠폰 · 도장 카드']],
-  ['스티커·라벨', 'sticker', ['원형 · 사각 스티커', '자유형 도무송', '투명 · 홀로그램', '롤 라벨', '띠지 · 씰링']],
-  ['카드·엽서', 'card', ['엽서 · 포토카드', '청첩장 · 초대장', '감사카드', '상품 택', '다이어리 · 캘린더']],
-  ['포스터·전단', 'poster', ['포스터', '전단지', '리플렛 · 브로슈어', '책자 · 카탈로그', '메뉴판']],
-  ['봉투·서식', 'envelope', ['대봉투 · 소봉투', '레터헤드', 'NCR 서식', '영수증 · 계약서']],
-  ['패키지', 'package', ['단상자', '쇼핑백', '박스 · 택배박스', '파우치 · 포장지']],
-  ['굿즈', 'goods', ['머그 · 텀블러', '키링 · 뱃지', '노트 · 문구', '폰케이스 · 그립톡', '달력 · 기업 기념품']],
-  ['의류·패브릭', 'apparel', ['티셔츠 · 맨투맨', '에코백', '앞치마 · 유니폼', '손수건 · 쿠션']],
-  ['현수막·사인', 'sign', ['현수막', 'X배너 · 롤업배너', '실사출력 · 시트지', 'POP · 아크릴 사인']],
-  ['디자인 의뢰', null, ['로고 · BI/CI', '인쇄물 디자인', '패키지 디자인', '굿즈 디자인', '상세페이지 디자인']],
-]
 
 export function Logo({ light, onClick }) {
   const { brand } = useSettings().s
@@ -63,6 +52,19 @@ export function SocialLinks({ className = 'sns' }) {
   )
 }
 
+// 하위 메뉴 한 칸: 이미지 + 이름. 상품이면 해당 상품 옵션 창, 디자인이면 의뢰 창
+function SubItem({ it, cat, onGo, small }) {
+  const { open } = useUi()
+  const nav = useNavigate()
+  const go = () => { onGo?.(); it.plan ? open('design', { plan: it.plan }) : nav(`/products/${cat}?item=${it.slug}`) }
+  return (
+    <button className={`sub-item ${small ? 'sm' : ''}`} onClick={go}>
+      <span className="sub-thumb"><img src={asset(it.img)} alt="" loading="lazy" width="300" height="300" /></span>
+      <span className="sub-name">{it.name}</span>
+    </button>
+  )
+}
+
 export function Header() {
   const { user, profile, cartCount, signOut } = useAuth()
   const { s: st } = useSettings()
@@ -70,6 +72,8 @@ export function Header() {
   const nav = useNavigate()
   const [q, setQ] = useState('')
   const [mega, setMega] = useState(false)
+  const [megaCat, setMegaCat] = useState(0)
+  const [openCat, setOpenCat] = useState(null)
   const [drawer, setDrawer] = useState(false)
 
   const search = (e) => {
@@ -138,23 +142,28 @@ export function Header() {
         </div>
         {mega && (
           <div className="mega">
-            <div className="wrap">
-              <div className="mega-cols">
-                {MEGA.map(([title, slug, items]) => (
-                  <div key={title} className="mega-col">
-                    {slug ? <Link to={`/products/${slug}`} onClick={() => setMega(false)} className="mega-title">{title}</Link>
-                      : <button onClick={() => { setMega(false); open('design', {}) }} className="mega-title accent">{title}</button>}
-                    {items.map((it) => (
-                      slug ? <Link key={it} to={`/products/${slug}`} onClick={() => setMega(false)}>{it}</Link>
-                        : <button key={it} onClick={() => { setMega(false); open('design', {}) }}>{it}</button>
-                    ))}
-                  </div>
+            <div className="wrap mega-in">
+              <ul className="mega-cats" role="list">
+                {MEGA.map((m, i) => (
+                  <li key={m.title}>
+                    <button className={`${megaCat === i ? 'on' : ''} ${m.cat ? '' : 'accent'}`} onMouseEnter={() => setMegaCat(i)} onFocus={() => setMegaCat(i)}
+                      onClick={() => { setMega(false); m.cat ? nav(`/products/${m.cat}`) : open('design', {}) }}>{m.title}<span aria-hidden="true">›</span></button>
+                  </li>
                 ))}
-              </div>
-              <div className="mega-promo">
-                <Link to="/" state={{ scroll: 'process' }} onClick={() => setMega(false)}>처음이라면? 파일 제작 가이드 →</Link>
-                <button onClick={() => { setMega(false); open('quote', { kind: 'quick', product: '샘플 키트' }) }}>샘플 키트 신청 (무료 배송) →</button>
-                <button onClick={() => { setMega(false); open('quote', { kind: 'bulk' }) }}>기업 단체 대량주문 견적 →</button>
+              </ul>
+              <div className="mega-panel" key={megaCat}>
+                <div className="mega-panel-head">
+                  <div><b>{MEGA[megaCat].title}</b><span>{MEGA[megaCat].desc}</span></div>
+                  {MEGA[megaCat].cat && <Link to={`/products/${MEGA[megaCat].cat}`} onClick={() => setMega(false)}>전체 보기 →</Link>}
+                </div>
+                <div className="mega-grid">
+                  {MEGA[megaCat].items.map((it) => <SubItem key={it.name} it={it} cat={MEGA[megaCat].cat} onGo={() => setMega(false)} />)}
+                </div>
+                <div className="mega-promo">
+                  <Link to="/" state={{ scroll: 'process' }} onClick={() => setMega(false)}>처음이라면? 파일 제작 가이드 →</Link>
+                  <button onClick={() => { setMega(false); open('quote', { kind: 'quick', product: '샘플 키트' }) }}>샘플 키트 신청 (무료 배송) →</button>
+                  <button onClick={() => { setMega(false); open('quote', { kind: 'bulk' }) }}>기업 단체 대량주문 견적 →</button>
+                </div>
               </div>
             </div>
           </div>
@@ -170,9 +179,20 @@ export function Header() {
                 : <><Link to="/login" onClick={() => setDrawer(false)}>로그인</Link><Link to="/signup" onClick={() => setDrawer(false)}>회원가입</Link></>}
             </div>
             {profile?.is_admin && <Link to="/admin" className="accent" onClick={() => setDrawer(false)}>관리자 대시보드</Link>}
-            {NAV.map((n) => <Link key={n.slug} to={`/products/${n.slug}`} onClick={() => setDrawer(false)}>{n.name}</Link>)}
+            {MEGA.map((m, i) => (
+              <div key={m.title} className="dcat">
+                <button className={`dcat-btn ${m.cat ? '' : 'accent'}`} aria-expanded={openCat === i} onClick={() => setOpenCat(openCat === i ? null : i)}>
+                  <span>{m.title}</span><i aria-hidden="true">{openCat === i ? '−' : '+'}</i>
+                </button>
+                {openCat === i && (
+                  <div className="dcat-grid">
+                    {m.items.map((it) => <SubItem key={it.name} it={it} cat={m.cat} small onGo={() => setDrawer(false)} />)}
+                    {m.cat && <Link className="dcat-all" to={`/products/${m.cat}`} onClick={() => setDrawer(false)}>{m.title} 전체 보기 →</Link>}
+                  </div>
+                )}
+              </div>
+            ))}
             <Link to="/news" onClick={() => setDrawer(false)}>소식 · 블로그</Link>
-            <button className="accent" onClick={() => { setDrawer(false); open('design', {}) }}>디자인 의뢰</button>
             <button onClick={() => { setDrawer(false); open('quote', { kind: 'bulk' }) }}>기업 단체주문</button>
           </aside>
         </div>

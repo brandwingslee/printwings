@@ -78,3 +78,18 @@ npm run build    # 배포용 정적 파일 → dist/
 ## 이미지
 `public/assets/` — Figma에서 내려받은 아이콘(SVG)과 상품 · 포트폴리오 이미지(WebP로 압축).
 새 이미지는 관리자 화면에서 업로드하면 됩니다. (`products.image` 에는 업로드 URL 또는 `public/assets/` 파일 이름이 들어갑니다)
+
+### 하위 메뉴 샘플 이미지
+- 메가 메뉴 / 모바일 메뉴의 하위 항목 목록은 `src/catalog.js` 에 있습니다. (`slug` 는 상품, `plan` 은 디자인 의뢰 플랜과 연결)
+- `public/assets/sub/*.webp` 와 `hero-sale.webp`, `hero-ship.webp` 는 **코드로 직접 그린 오리지널 일러스트**라 저작권 걱정 없이 쓸 수 있습니다.
+- 다시 만들거나 고칠 때: `tools/art/gen.js` 의 SVG 를 수정한 뒤
+  ```bash
+  node tools/art/render.cjs            # 전체 (또는 키 지정: node tools/art/render.cjs nc-foil st-holo)
+  for f in tools/art/out/*.png; do n=$(basename "$f" .png); convert "$f" -resize 600x600 -quality 80 "public/assets/sub/$n.webp"; done
+  ```
+  (`hero-*` 는 `-resize 1240x1040` 으로 `public/assets/` 에 저장)
+
+## 메인 슬라이드
+- 자동 재생(6초, 진행 바), 마우스 올리면 일시정지, 좌우 화살표 키 · 스와이프 지원, 슬라이드 전환 시 이미지 패럴럭스 · 켄번스 효과.
+- 관리자 › 사이트 편집 › 홈 화면에서 슬라이드별 문구 · 이미지 · 배지를 바꿀 수 있습니다. (이미지가 없으면 기본 일러스트)
+- 움직임 줄이기(reduced motion) 설정 사용자에게는 애니메이션이 꺼집니다.
