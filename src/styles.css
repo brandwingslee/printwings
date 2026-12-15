@@ -65,7 +65,10 @@ input, select, textarea { font: inherit; font-size: 16px; color: var(--ink); }
 .gnb-left { flex: 1; display: flex; align-items: center; gap: 30px; overflow-x: auto; scrollbar-width: none; }
 .gnb-all { flex: none; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; padding: 16px 26px 16px 0; border-right: 1px solid var(--line); white-space: nowrap; }
 .gnb-link { flex: none; font-size: 15px; font-weight: 500; padding: 16px 0 14px; border-bottom: 2px solid transparent; white-space: nowrap; }
-.gnb-link.active, .gnb-link:hover { font-weight: 700; border-color: var(--ink); }
+.gnb-link.active { font-weight: 700; border-color: var(--ink); }
+.gnb-link { transition: color .15s, border-color .15s; }
+.gnb-link:hover, .gnb-link:focus-visible { font-weight: 700; color: var(--accent, #ff5b2e); border-color: var(--accent, #ff5b2e); }
+.gnb-all { transition: color .15s; } .gnb-all:hover, .gnb-all[aria-expanded="true"] { color: var(--accent, #ff5b2e); }
 .gnb-design { display: flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 700; font-size: 15px; white-space: nowrap; }
 .mega { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 24px 40px rgba(20,23,31,.08); padding-block: 32px 24px; }
 .mega-in { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 36px; }
@@ -714,3 +717,14 @@ a.kakao { display: inline-flex; align-items: center; justify-content: center; }
 .hero.paused .hero-dots button.on i::after { animation-play-state: paused; }
 @keyframes prog { to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .hero-dots button.on i::after { transform: scaleX(1); } .hero-par, .hero-orb { transform: none !important; } }
+
+/* GNB: 굿즈 추가로 항목이 늘어 화면 폭에 맞춰 간격을 줄임 */
+@media (max-width: 1400px) { .gnb-left { gap: 22px; } .gnb-all { padding-right: 20px; } }
+@media (max-width: 1180px) {
+  .gnb-left { gap: 16px; }
+  .gnb-link, .gnb-all { font-size: 14px; }
+  .gnb-design .gnb-design-t { display: none; }
+  .gnb-design { margin-left: 16px; }
+}
+@media (max-width: 1000px) { .gnb-left { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); } }
+@media (max-width: 900px) { .gnb-left { gap: 22px; } .gnb-link { font-size: 15px; } }

@@ -131,13 +131,13 @@ export function Header() {
             <button className="gnb-all" onMouseEnter={() => setMega(true)} onClick={() => setMega((v) => !v)} aria-expanded={mega}>
               <img src={asset('i-menu.svg')} alt="" width="20" height="20" /> 전체 카테고리
             </button>
-            {NAV.filter((n) => n.slug !== 'goods').map((n) => (
+            {NAV.map((n) => (
               <NavLink key={n.slug} to={`/products/${n.slug}`} className="gnb-link">{n.name}</NavLink>
             ))}
             <NavLink to="/news" className="gnb-link">소식</NavLink>
           </div>
-          <button className="gnb-design" onClick={() => open('design', {})}>
-            <img src={asset('i-pen.svg')} alt="" width="18" height="18" /> 디자인 의뢰
+          <button className="gnb-design" aria-label="디자인 의뢰" title="디자인 의뢰" onClick={() => open('design', {})}>
+            <img src={asset('i-pen.svg')} alt="" width="18" height="18" /> <span className="gnb-design-t">디자인 의뢰</span>
           </button>
         </div>
         {mega && (
