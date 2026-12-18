@@ -83,6 +83,7 @@ export const DEFAULTS = {
   cs: {
     phone: '010-3127-0284',
     quotePhone: '010-3127-0284', // 견적문의 전화
+    email: 'brandwingslee@gmail.com', // 카톡문의 팝업의 이메일 문의 주소
     hours: '평일 09:00 – 18:00 (점심 12:00 – 13:00)\n토 · 일 · 공휴일 휴무',
     bankName: '우리은행',
     bankAccount: '1005-702-599378',

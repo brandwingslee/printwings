@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { asset, img, lines } from '../supabase'
+import { supabase, errMsg, asset, img, lines } from '../supabase'
 import { useAuth } from '../auth'
 import { useSettings } from '../settings'
 import { useUi } from './ui'
@@ -223,27 +223,160 @@ const FI = {
   kakao: <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.8 1.9 5.3 4.7 6.6l-1 3.6c-.1.3.3.6.6.4l4.3-2.8c.5.1.9.1 1.4.1 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /><text x="12" y="13.2" textAnchor="middle" fontSize="5.6" fontWeight="800" style={{ fill: 'var(--accent)' }} fontFamily="sans-serif">TALK</text></svg>,
 }
 
+const PI = {
+  call: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z" /></svg>,
+  copy: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></svg>,
+  send: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7Z" /><path d="M22 2 11 13" /></svg>,
+  ext: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>,
+}
+const telHref = (n) => `tel:${String(n || '').replace(/[^0-9+]/g, '')}`
+
+function FabPop({ title, sub, onClose, className = '', children }) {
+  return (
+    <div className={`fab-pop ${className}`} role="dialog" aria-label={title}>
+      <div className="fab-pop-head">
+        <div><b>{title}</b>{sub && <small>{sub}</small>}</div>
+        <button type="button" className="fab-pop-x" onClick={onClose} aria-label="닫기">×</button>
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function PhonePop({ cs, onClose }) {
+  const { toast } = useUi()
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(cs.phone); toast('전화번호를 복사했어요.') } catch { toast(cs.phone) }
+  }
+  return (
+    <FabPop title="전화 상담 안내" onClose={onClose}>
+      <div className="fab-pop-body">
+        <p className="pp-num">{cs.phone}</p>
+        <p className="pp-hours">{lines(cs.hours)}</p>
+        <div className="pp-actions">
+          <a className="pp-btn pp-primary" href={telHref(cs.phone)}><i aria-hidden="true">{PI.call}</i>바로 전화 걸기</a>
+          <button type="button" className="pp-btn pp-ghost" onClick={copy}><i aria-hidden="true">{PI.copy}</i>복사</button>
+        </div>
+      </div>
+    </FabPop>
+  )
+}
+
+const CHAT_TOPICS = ['명함 · 스티커 가격', '대량 · 단체 주문', '디자인 의뢰']
+const isEmail = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)
+const isPhone = (v) => /^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(v)
+
+function ChatPop({ brand, onClose }) {
+  const { user, profile } = useAuth()
+  const [name, setName] = useState(profile?.name || '')
+  const [contact, setContact] = useState(profile?.phone || user?.email || '')
+  const [msg, setMsg] = useState('')
+  const [topic, setTopic] = useState('')
+  const [sent, setSent] = useState([])
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const pick = (t) => { setTopic(t); setErr(''); if (!msg) setMsg(`${t} 문의드립니다.`) }
+  const send = async (e) => {
+    e.preventDefault()
+    const c = contact.trim().replace(/\s/g, '')
+    if (!name.trim()) return setErr('성함을 입력해 주세요.')
+    if (!isPhone(c) && !isEmail(c)) return setErr('연락처(010-0000-0000) 또는 이메일을 정확히 입력해 주세요.')
+    if (!msg.trim()) return setErr('상담 내용을 입력해 주세요.')
+    setBusy(true); setErr('')
+    const { error } = await supabase.from('quote_requests').insert({
+      kind: 'chat', name: name.trim().slice(0, 50), phone: isPhone(c) ? c : '', email: isEmail(c) ? c : null,
+      product: (topic || '실시간 상담').slice(0, 50), note: msg.trim().slice(0, 2000),
+    })
+    setBusy(false)
+    if (error) return setErr(errMsg(error))
+    setSent((v) => [...v, msg.trim()]); setMsg('')
+  }
+  return (
+    <FabPop title={`${brand} 실시간 상담`} sub="영업시간 기준 빠르게 담당 매니저가 직접 답변드려요" onClose={onClose} className="fab-pop-chat">
+      <div className="fab-pop-body chat-log">
+        <p className="chat-bubble">안녕하세요, {brand}입니다. 인쇄 · 굿즈 제작이나 디자인 의뢰에 대해 궁금한 점을 편하게 남겨주세요.</p>
+        {!sent.length && (
+          <div className="chat-topics">
+            {CHAT_TOPICS.map((t) => <button key={t} type="button" className={topic === t ? 'on' : ''} onClick={() => pick(t)}>{t}</button>)}
+          </div>
+        )}
+        {sent.map((m, i) => <p key={i} className="chat-bubble me">{m}</p>)}
+        {sent.length > 0 && <p className="chat-bubble">접수됐어요! 남겨주신 연락처로 곧 답변드릴게요. 더 궁금한 점이 있으면 이어서 보내주세요.</p>}
+      </div>
+      <form className="chat-form" onSubmit={send}>
+        <div className="chat-row">
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="성함" maxLength={50} aria-label="성함" />
+          <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="연락처 또는 이메일" maxLength={80} aria-label="연락처 또는 이메일" />
+        </div>
+        <div className="chat-row">
+          <input value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="상담 내용을 입력하세요..." maxLength={2000} aria-label="상담 내용" />
+          <button type="submit" className="chat-send" disabled={busy} aria-label="보내기">{PI.send}</button>
+        </div>
+        {err && <small className="chat-err">{err}</small>}
+      </form>
+    </FabPop>
+  )
+}
+
+function KakaoPop({ brand, kakao, email, onClose, onQuote, onChat }) {
+  return (
+    <FabPop title="카카오톡 1:1 상담" onClose={onClose}>
+      <div className="fab-pop-body">
+        {kakao
+          ? <p className="kp-text">카카오톡에서 <b>@{brand}</b> 채널을 통해 파일 · 레퍼런스 이미지를 간편하게 주고받으며 상담하실 수 있습니다.</p>
+          : <p className="kp-text">카카오톡 채널은 준비 중이에요. 지금은 <b>실시간 상담</b>이나 <b>견적폼</b>으로 문의해 주시면 빠르게 답변드릴게요.</p>}
+        {email && <p className="kp-mail">이메일 문의: <a href={`mailto:${email}`}>{email}</a></p>}
+        <div className="pp-actions">
+          {kakao
+            ? <a className="pp-btn pp-kakao" href={kakao} target="_blank" rel="noopener noreferrer">카톡 채널 열기 <i aria-hidden="true">{PI.ext}</i></a>
+            : <button type="button" className="pp-btn pp-primary" onClick={onChat}>실시간 상담</button>}
+          <button type="button" className="pp-btn pp-ghost" onClick={onQuote}>견적폼 이동</button>
+        </div>
+      </div>
+    </FabPop>
+  )
+}
+
 // 오른쪽 고정 상담 메뉴 (관리자 화면에서는 숨김)
 export function FloatingMenu() {
   const { s: st } = useSettings()
   const { open } = useUi()
-  const { user } = useAuth()
-  const nav = useNavigate()
-  const tel = (n) => `tel:${String(n || '').replace(/[^0-9+]/g, '')}`
-  const kakao = st.social.kakao
-  const chat = () => (kakao ? window.open(kakao, '_blank', 'noopener') : nav(user ? '/mypage?tab=inquiry' : '/login'))
+  const [pop, setPop] = useState(null)
+  const ref = useRef(null)
+  const brand = st.brand.name || 'PRINT WINGS'
+  const toggle = (k) => setPop((p) => (p === k ? null : k))
+
+  useEffect(() => {
+    if (!pop) return
+    const onKey = (e) => e.key === 'Escape' && setPop(null)
+    const onDown = (e) => ref.current && !ref.current.contains(e.target) && setPop(null)
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onDown)
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown) }
+  }, [pop])
+
+  const quote = () => { setPop(null); open('quote', { kind: 'quick' }) }
   const items = [
-    { key: 'phone', label: '전화상담', href: tel(st.cs.phone), title: `전화상담 ${st.cs.phone}` },
-    { key: 'chat', label: '바로채팅', onClick: chat, title: kakao ? '카카오톡으로 바로 채팅' : '1:1 문의 남기기' },
-    { key: 'mail', label: '견적문의', onClick: () => open('quote', { kind: 'quick' }), title: `견적문의 ${st.cs.quotePhone || st.cs.phone}` },
-    { key: 'kakao', label: '카톡문의', onClick: () => (kakao ? window.open(kakao, '_blank', 'noopener') : open('quote', { kind: 'quick' })), title: '카카오톡 문의' },
+    { key: 'phone', label: '전화상담', title: `전화상담 ${st.cs.phone}` },
+    { key: 'chat', label: '바로채팅', title: '실시간 상담' },
+    { key: 'mail', label: '견적문의', title: `견적문의 ${st.cs.quotePhone || st.cs.phone}` },
+    { key: 'kakao', label: '카톡문의', title: '카카오톡 문의' },
   ]
   return (
-    <nav className="fab" aria-label="빠른 상담">
-      {items.map((it) => it.href
-        ? <a key={it.key} className={`fab-btn fab-${it.key}`} href={it.href} title={it.title}><i aria-hidden="true">{FI[it.key]}</i><span>{it.label}</span></a>
-        : <button key={it.key} type="button" className={`fab-btn fab-${it.key}`} onClick={it.onClick} title={it.title}><i aria-hidden="true">{FI[it.key]}</i><span>{it.label}</span></button>)}
-    </nav>
+    <div className="fab-wrap" ref={ref}>
+      {pop === 'phone' && <PhonePop cs={st.cs} onClose={() => setPop(null)} />}
+      {pop === 'chat' && <ChatPop brand={brand} onClose={() => setPop(null)} />}
+      {pop === 'kakao' && <KakaoPop brand={brand} kakao={st.social.kakao} email={st.cs.email} onClose={() => setPop(null)} onQuote={quote} onChat={() => setPop('chat')} />}
+      <nav className="fab" aria-label="빠른 상담">
+        {items.map((it) => (
+          <button key={it.key} type="button" className={`fab-btn fab-${it.key} ${pop === it.key ? 'on' : ''}`} title={it.title}
+            aria-expanded={it.key === 'mail' ? undefined : pop === it.key}
+            onClick={() => (it.key === 'mail' ? quote() : toggle(it.key))}>
+            <i aria-hidden="true">{FI[it.key]}</i><span>{it.label}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
   )
 }
 
