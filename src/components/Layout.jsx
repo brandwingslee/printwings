@@ -201,6 +201,52 @@ export function Header() {
   )
 }
 
+// 입금 계좌 안내 (전화번호 근처에 표시)
+export function BankInfo({ cs, light }) {
+  const { toast } = useUi()
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(cs.bankAccount); toast('계좌번호를 복사했어요.') } catch { toast(cs.bankAccount) }
+  }
+  return (
+    <div className={`bank-info ${light ? 'light' : ''}`}>
+      <span className="bank-label">입금 계좌</span>
+      <p><b>{cs.bankName} <em className="nw">{cs.bankAccount}</em></b><span>예금주 {cs.bankHolder}</span></p>
+      <button type="button" onClick={copy}>복사</button>
+    </div>
+  )
+}
+
+const FI = {
+  phone: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="14" width="4" height="6" rx="1.5" /><rect x="17" y="14" width="4" height="6" rx="1.5" /></svg>,
+  chat: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M4 4h16v12H9l-5 4V4Z" /></svg>,
+  mail: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>,
+  kakao: <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.5 2 10.8c0 2.8 1.9 5.3 4.7 6.6l-1 3.6c-.1.3.3.6.6.4l4.3-2.8c.5.1.9.1 1.4.1 5.5 0 10-3.5 10-7.9S17.5 3 12 3Z" /><text x="12" y="13.2" textAnchor="middle" fontSize="5.6" fontWeight="800" style={{ fill: 'var(--accent)' }} fontFamily="sans-serif">TALK</text></svg>,
+}
+
+// 오른쪽 고정 상담 메뉴 (관리자 화면에서는 숨김)
+export function FloatingMenu() {
+  const { s: st } = useSettings()
+  const { open } = useUi()
+  const { user } = useAuth()
+  const nav = useNavigate()
+  const tel = (n) => `tel:${String(n || '').replace(/[^0-9+]/g, '')}`
+  const kakao = st.social.kakao
+  const chat = () => (kakao ? window.open(kakao, '_blank', 'noopener') : nav(user ? '/mypage?tab=inquiry' : '/login'))
+  const items = [
+    { key: 'phone', label: '전화상담', href: tel(st.cs.phone), title: `전화상담 ${st.cs.phone}` },
+    { key: 'chat', label: '바로채팅', onClick: chat, title: kakao ? '카카오톡으로 바로 채팅' : '1:1 문의 남기기' },
+    { key: 'mail', label: '견적문의', onClick: () => open('quote', { kind: 'quick' }), title: `견적문의 ${st.cs.quotePhone || st.cs.phone}` },
+    { key: 'kakao', label: '카톡문의', onClick: () => (kakao ? window.open(kakao, '_blank', 'noopener') : open('quote', { kind: 'quick' })), title: '카카오톡 문의' },
+  ]
+  return (
+    <nav className="fab" aria-label="빠른 상담">
+      {items.map((it) => it.href
+        ? <a key={it.key} className={`fab-btn fab-${it.key}`} href={it.href} title={it.title}><i aria-hidden="true">{FI[it.key]}</i><span>{it.label}</span></a>
+        : <button key={it.key} type="button" className={`fab-btn fab-${it.key}`} onClick={it.onClick} title={it.title}><i aria-hidden="true">{FI[it.key]}</i><span>{it.label}</span></button>)}
+    </nav>
+  )
+}
+
 export function Footer() {
   const { open } = useUi()
   const { s: st } = useSettings()
@@ -223,6 +269,11 @@ export function Footer() {
           <div>
             <Logo light />
             <p className="footer-copy">{lines(st.brand.footerCopy)}</p>
+            <div className="footer-cs">
+              <p><span>고객센터</span><a href={`tel:${st.cs.phone.replace(/[^0-9+]/g, '')}`}>{st.cs.phone}</a></p>
+              {st.cs.quotePhone && <p><span>견적문의</span><a href={`tel:${st.cs.quotePhone.replace(/[^0-9+]/g, '')}`}>{st.cs.quotePhone}</a></p>}
+              {st.cs.bankAccount && <BankInfo cs={st.cs} light />}
+            </div>
           </div>
           <div className="footer-cols">
             {cols.map(([t, items]) => (

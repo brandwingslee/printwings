@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase, productImg, won, errMsg } from '../supabase'
 import { useAuth } from '../auth'
@@ -72,6 +72,8 @@ export function ProductModal({ product: p, onClose }) {
 const KIND_TITLE = { quick: '빠른 견적 요청', bulk: '기업 · 단체 대량 견적 문의', brochure: '회사 소개서 받기' }
 
 export function QuoteModal({ kind = 'quick', product = '', onClose }) {
+  const { cs } = useSettings().s
+  const quotePhone = cs.quotePhone || cs.phone
   const { user, profile } = useAuth()
   const { toast } = useUi()
   const [f, setF] = useState({
@@ -113,6 +115,9 @@ export function QuoteModal({ kind = 'quick', product = '', onClose }) {
         </div>
       ) : (
         <form className="form" onSubmit={submit}>
+          {kind !== 'brochure' && quotePhone && (
+            <p className="quote-tel">전화 견적문의 <a href={`tel:${quotePhone.replace(/[^0-9+]/g, '')}`}>{quotePhone}</a></p>
+          )}
           <div className="grid2">
             <Field label="이름" required><input required maxLength={50} value={f.name} onChange={set('name')} autoComplete="name" /></Field>
             <Field label="연락처" required><input required value={f.phone} onChange={set('phone')} placeholder="010-1234-5678" inputMode="tel" pattern="0\d{1,2}-?\d{3,4}-?\d{4}" /></Field>
@@ -139,6 +144,10 @@ export function QuoteModal({ kind = 'quick', product = '', onClose }) {
 }
 
 
+const REF_MAX = 5
+const REF_MAX_BYTES = 10 * 1024 * 1024
+const REF_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf']
+
 export function DesignModal({ plan = 'logo', onClose }) {
   const PLANS = useSettings().s.plans
   const { user, profile } = useAuth()
@@ -146,6 +155,8 @@ export function DesignModal({ plan = 'logo', onClose }) {
   const [f, setF] = useState({ plan, name: profile?.name || '', phone: profile?.phone || '', email: user?.email || '', brand: profile?.company || '', brief: '', due_date: '' })
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
+  const [files, setFiles] = useState([]) // [{ file, url }]
+  const [drag, setDrag] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
   // 프로필이 늦게 도착하면 비어 있는 칸만 채움
@@ -154,12 +165,36 @@ export function DesignModal({ plan = 'logo', onClose }) {
     setF((v) => ({ ...v, name: v.name || profile?.name || '', phone: v.phone || profile?.phone || '', email: v.email || user?.email || '', brand: v.brand || profile?.company || '' }))
   }, [profile, user])
 
+  // 창을 닫을 때 미리보기 URL 정리
+  const filesRef = useRef(files)
+  filesRef.current = files
+  useEffect(() => () => filesRef.current.forEach((x) => x.url && URL.revokeObjectURL(x.url)), [])
+
+  const addFiles = (list) => {
+    const picked = Array.from(list || [])
+    const ok = picked.filter((file) => REF_TYPES.includes(file.type) && file.size <= REF_MAX_BYTES)
+    if (ok.length < picked.length) toast('이미지(JPG·PNG·WEBP·GIF) 또는 PDF, 10MB 이하만 올릴 수 있어요.')
+    const room = REF_MAX - files.length
+    if (ok.length > room) toast(`참고 파일은 최대 ${REF_MAX}개까지 올릴 수 있어요.`)
+    const next = ok.slice(0, Math.max(room, 0)).map((file) => ({ file, url: file.type.startsWith('image/') ? URL.createObjectURL(file) : '' }))
+    if (next.length) setFiles((v) => [...v, ...next])
+  }
+  const removeFile = (i) => setFiles((v) => { v[i]?.url && URL.revokeObjectURL(v[i].url); return v.filter((_, j) => j !== i) })
+
   const submit = async (e) => {
     e.preventDefault()
     setBusy(true)
+    const paths = []
+    for (const { file } of files) {
+      const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '')
+      const path = `refs/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`
+      const { error: upErr } = await supabase.storage.from('design-refs').upload(path, file, { contentType: file.type })
+      if (upErr) { setBusy(false); return toast(`파일 업로드에 실패했어요: ${file.name}`) }
+      paths.push(path)
+    }
     const { error } = await supabase.from('design_requests').insert({
       plan: f.plan, name: f.name.trim(), phone: f.phone.trim(), email: f.email || null,
-      brand: f.brand || null, brief: f.brief.trim(), due_date: f.due_date || null,
+      brand: f.brand || null, brief: f.brief.trim(), due_date: f.due_date || null, ref_files: paths,
     })
     setBusy(false)
     if (error) return toast(errMsg(error))
@@ -196,7 +231,27 @@ export function DesignModal({ plan = 'logo', onClose }) {
           <Field label="브리프" required hint="10자 이상 · 브랜드 소개, 원하는 분위기, 참고 레퍼런스 등">
             <textarea required minLength={10} maxLength={3000} rows={5} value={f.brief} onChange={set('brief')} />
           </Field>
-          <Button disabled={busy}>{busy ? '보내는 중…' : '의뢰하기'}</Button>
+          <div className="field">
+            <span className="field-label">참고 파일 ({files.length}/{REF_MAX})</span>
+            <div className="ref-up">
+              {files.map((x, i) => (
+                <div key={i} className="ref-thumb" title={x.file.name}>
+                  {x.url ? <img src={x.url} alt={x.file.name} /> : <span className="ref-pdf">PDF<small>{x.file.name}</small></span>}
+                  <button type="button" className="ref-del" aria-label={`${x.file.name} 삭제`} onClick={() => removeFile(i)}>✕</button>
+                </div>
+              ))}
+              {files.length < REF_MAX && (
+                <label className={`ref-add ${drag ? 'drag' : ''}`}
+                  onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
+                  onDrop={(e) => { e.preventDefault(); setDrag(false); addFiles(e.dataTransfer.files) }}>
+                  <input type="file" multiple accept={REF_TYPES.join(',')} onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
+                  <b>＋</b><span>파일 추가</span><small>끌어다 놓기 가능</small>
+                </label>
+              )}
+            </div>
+            <small className="field-hint">로고 시안, 참고 디자인, 사진 등 · 이미지 또는 PDF · 파일당 10MB 이하 · 최대 {REF_MAX}개</small>
+          </div>
+          <Button disabled={busy}>{busy ? (files.length ? '파일 올리는 중…' : '보내는 중…') : '의뢰하기'}</Button>
         </form>
       )}
     </Modal>

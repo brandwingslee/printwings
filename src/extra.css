@@ -1,0 +1,58 @@
+/* ---------- 입금 계좌 · 고객센터 (푸터) ---------- */
+.bank-info { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--beige); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 18px; }
+.bank-info .bank-label { font-size: 12px; font-weight: 700; color: #fff; background: var(--accent); border-radius: 100px; padding: 3px 10px; white-space: nowrap; }
+.bank-info p { margin: 0; display: flex; flex-direction: column; line-height: 1.45; flex: 1; min-width: 160px; }
+.bank-info p b { font-size: 15px; letter-spacing: .01em; }
+.bank-info p span { font-size: 12px; color: var(--muted); }
+.bank-info .nw { font-style: normal; white-space: nowrap; }
+.bank-info button { font-size: 12px; font-weight: 700; border: 1px solid var(--ink); border-radius: 100px; padding: 5px 12px; }
+.bank-info button:hover { background: var(--ink); color: #fff; }
+.bank-info.light { background: rgba(255,255,255,.06); border-color: var(--ink-line); margin: 0; }
+.bank-info.light p span { color: var(--sub-dark); }
+.bank-info.light button { border-color: #fff; color: #fff; }
+.bank-info.light button:hover { background: #fff; color: var(--ink); }
+.footer-cs { margin-top: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 380px; }
+.footer-cs > p { margin: 0; display: flex; gap: 12px; align-items: baseline; font-size: 13px; color: var(--sub-dark); }
+.footer-cs > p span { min-width: 52px; }
+.footer-cs > p a { color: #fff; font-weight: 700; font-size: 18px; letter-spacing: .01em; }
+.footer-cs .bank-info { margin-top: 6px; }
+.quote-tel { margin: 0 0 4px; padding: 10px 14px; background: #fff4f0; border-radius: 12px; font-size: 14px; color: var(--body2); }
+.quote-tel a { color: var(--accent); font-weight: 700; margin-left: 6px; }
+
+/* ---------- 디자인 의뢰 참고 파일 ---------- */
+.ref-up { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
+.ref-thumb { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--beige); border: 1px solid var(--line); display: block; }
+.ref-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ref-pdf { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; color: var(--accent); font-size: 14px; padding: 6px; text-align: center; }
+.ref-pdf small { font-weight: 400; color: var(--muted); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.ref-del { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: rgba(20,23,32,.78); color: #fff; font-size: 11px; display: grid; place-items: center; }
+.ref-del:hover { background: var(--accent); }
+.ref-add { position: relative; aspect-ratio: 1; border: 1.5px dashed #c9c3b9; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; color: var(--body2); font-size: 12px; transition: border-color .15s, background .15s; text-align: center; }
+.ref-add:hover, .ref-add.drag { border-color: var(--accent); background: #fff4f0; color: var(--accent); }
+.ref-add input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ref-add b { font-size: 22px; line-height: 1; color: var(--accent); }
+.ref-add small { font-size: 10px; color: var(--muted); }
+.ref-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.ref-list > div { display: flex; gap: 6px; flex-wrap: wrap; }
+.ref-thumb.sm { width: 64px; height: 64px; aspect-ratio: auto; }
+@media (max-width: 600px) { .ref-up { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---------- 오른쪽 고정 상담 메뉴 ---------- */
+.fab { position: fixed; right: 20px; top: 50%; transform: translateY(-50%); z-index: 60; display: flex; flex-direction: column; gap: 12px; }
+.fab-btn { width: 76px; height: 76px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 8px 22px rgba(20,23,32,.18), 0 2px 6px rgba(20,23,32,.10); transition: transform .18s, background .18s, box-shadow .18s; font-family: var(--sans); }
+.fab-btn i { width: 26px; height: 26px; display: grid; place-items: center; }
+.fab-btn i svg { width: 26px; height: 26px; }
+.fab-btn span { font-size: 12px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+.fab-btn:hover, .fab-btn:focus-visible { transform: translateY(-2px) scale(1.04); box-shadow: 0 12px 26px rgba(20,23,32,.24); }
+.fab-btn { border: 2px solid #fff; }
+.fab-btn.fab-kakao, .fab-btn.fab-mail { background: var(--ink); }
+.fab-btn.fab-kakao:hover, .fab-btn.fab-mail:hover { background: var(--accent); }
+.fab-btn.fab-kakao i svg text { fill: var(--ink) !important; }
+.fab-btn.fab-kakao:hover i svg text { fill: var(--accent) !important; }
+@media (max-width: 900px) {
+  .fab { top: auto; bottom: 16px; right: 12px; transform: none; gap: 8px; }
+  .fab-btn { width: 58px; height: 58px; gap: 2px; }
+  .fab-btn i, .fab-btn i svg { width: 20px; height: 20px; }
+  .fab-btn span { font-size: 10px; }
+}
+@media print { .fab { display: none; } }

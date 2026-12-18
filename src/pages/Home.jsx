@@ -5,6 +5,7 @@ import { Button, SectionHead, useUi } from '../components/ui'
 import { useSettings, setPageMeta } from '../settings'
 import ProductCard from '../components/ProductCard'
 import { PostCard } from './News'
+import { BankInfo } from '../components/Layout'
 
 const CATS = [
   ['명함', 'namecard'], ['스티커', 'sticker'], ['카드·엽서', 'card'], ['포스터', 'poster'], ['전단·리플렛', 'poster'],
@@ -265,6 +266,7 @@ export default function Home() {
           <div className="ncs-head"><h3>고객센터</h3></div>
           <a className="cs-tel" href={`tel:${st.cs.phone.replace(/[^0-9+]/g, '')}`}>{st.cs.phone}</a>
           <p className="muted cs-hours">{lines(st.cs.hours)}</p>
+          {st.cs.bankAccount && <BankInfo cs={st.cs} />}
           <div className="cs-btns">
             {st.social.kakao ? <a className="kakao" href={st.social.kakao} target="_blank" rel="noopener noreferrer">카카오톡 상담</a>
               : <button className="kakao" onClick={() => open('quote', { kind: 'quick' })}>카카오톡 상담</button>}

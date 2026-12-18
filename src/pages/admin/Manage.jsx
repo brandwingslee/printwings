@@ -80,9 +80,30 @@ export function Requests() {
       )} /> : <ReqList table="design_requests" statuses={['received', 'consulting', 'in_progress', 'done', 'closed']} render={(r) => (
         <><b>[{PLAN[r.plan]}] {r.brand || r.name}</b>
           <small className="muted">{r.name} · <a href={`tel:${r.phone}`}>{r.phone}</a>{r.email && <> · <a href={`mailto:${r.email}`}>{r.email}</a></>} · {dt(r.created_at)}{r.due_date && ` · 희망일 ${r.due_date}`}</small>
-          <p className="req-note">{r.brief}</p></>
+          <p className="req-note">{r.brief}</p>
+          {r.ref_files?.length > 0 && <RefFiles paths={r.ref_files} />}</>
       )} />}
     </>
+  )
+}
+
+// 디자인 의뢰 참고 파일 (비공개 버킷 → 1시간짜리 서명 URL)
+function RefFiles({ paths }) {
+  const [urls, setUrls] = useState([])
+  useEffect(() => {
+    supabase.storage.from('design-refs').createSignedUrls(paths, 3600).then(({ data }) => setUrls(data || []))
+  }, [paths.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="ref-list">
+      <small className="muted">참고 파일 {paths.length}개</small>
+      <div>
+        {urls.map((u, i) => u.signedUrl && (
+          <a key={i} href={u.signedUrl} target="_blank" rel="noopener noreferrer" className="ref-thumb sm" title={paths[i]}>
+            {/\.pdf$/i.test(paths[i]) ? <span className="ref-pdf">PDF</span> : <img src={u.signedUrl} alt={`참고 파일 ${i + 1}`} />}
+          </a>
+        ))}
+      </div>
+    </div>
   )
 }
 

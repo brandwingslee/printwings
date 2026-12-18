@@ -82,7 +82,11 @@ export const DEFAULTS = {
   },
   cs: {
     phone: '010-3127-0284',
+    quotePhone: '010-3127-0284', // 견적문의 전화
     hours: '평일 09:00 – 18:00 (점심 12:00 – 13:00)\n토 · 일 · 공휴일 휴무',
+    bankName: '우리은행',
+    bankAccount: '1005-702-599378',
+    bankHolder: '이태호',
   },
   footer: {
     company: '프린트윙스 | 대표 이태호 | 사업자등록번호 105-03-60662 | 통신판매업신고 제2021-서울종로-1066호\n서울특별시 종로구 자하문로 276 부원빌딩 4층 | brandwingslee@gmail.com | © 2026 PRINT WINGS. All rights reserved.',

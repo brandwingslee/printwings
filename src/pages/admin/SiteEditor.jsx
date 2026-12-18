@@ -152,7 +152,8 @@ export default function SiteEditor() {
 
       {tab === 'cs' && (
         <div className="agrid2">
-          <div className="acard"><h2>고객센터</h2>{T('cs.phone', '전화번호')}{T('cs.hours', '운영 시간', { area: true })}
+          <div className="acard"><h2>고객센터</h2>{T('cs.phone', '전화번호')}{T('cs.quotePhone', '견적문의 전화번호')}{T('cs.hours', '운영 시간', { area: true })}
+            {T('cs.bankName', '입금 은행')}{T('cs.bankAccount', '계좌번호')}{T('cs.bankHolder', '예금주')}
             <p className="field-hint">카카오톡 상담 버튼 주소는 ‘소셜 미디어’ 탭의 카카오톡 채널에 넣어 주세요.</p></div>
           <div className="acard"><h2>푸터</h2>{T('brand.footerCopy', '소개 문구', { area: true })}{T('footer.company', '사업자 정보', { area: true, rows: 4 })}</div>
         </div>

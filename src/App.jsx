@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Routes, Route, Link, useLocation } from 'react-router-dom'
 import { UiProvider } from './components/ui'
-import { Header, Footer } from './components/Layout'
+import { Header, Footer, FloatingMenu } from './components/Layout'
 import { ModalHost } from './components/Modals'
 import Home from './pages/Home'
 import { Login, Signup, ResetPassword } from './pages/Auth'
@@ -16,6 +16,11 @@ function ScrollTop() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return null
+}
+
+function Floating() {
+  const { pathname } = useLocation()
+  return pathname.startsWith('/admin') ? null : <FloatingMenu />
 }
 
 function NotFound() {
@@ -48,6 +53,7 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
       <Footer />
+      <Floating />
       <ModalHost />
     </UiProvider>
   )
