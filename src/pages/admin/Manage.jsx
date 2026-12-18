@@ -72,8 +72,8 @@ export function Requests() {
   return (
     <>
       <div className="ahead"><div><h1>견적 · 디자인 의뢰</h1><p className="muted">접수된 요청을 확인하고 진행 상태를 바꿔요.</p></div></div>
-      <Chips value={tab} onChange={setTab} options={[['quote', '견적 요청'], ['design', '디자인 의뢰']]} />
-      {tab === 'quote' ? <ReqList table="quote_requests" statuses={['received', 'quoted', 'closed']} render={(r) => (
+      <Chips value={tab} onChange={setTab} options={[['quote', '견적 요청'], ['design', '디자인 의뢰'], ['ai', 'AI 상담 기록']]} />
+      {tab === 'ai' ? <ChatLogs /> : tab === 'quote' ? <ReqList table="quote_requests" statuses={['received', 'quoted', 'closed']} render={(r) => (
         <><b>[{KIND[r.kind]}] {r.product}{r.quantity ? ` · ${r.quantity.toLocaleString()}개` : ''}</b>
           <small className="muted">{r.name}{r.company ? ` (${r.company})` : ''} · <a href={`tel:${r.phone}`}>{r.phone}</a>{r.email && <> · <a href={`mailto:${r.email}`}>{r.email}</a></>} · {dt(r.created_at)}</small>
           {(r.budget || r.note) && <p className="req-note">{r.budget && <>예산: {r.budget}<br /></>}{r.note}</p>}</>
@@ -83,6 +83,48 @@ export function Requests() {
           <p className="req-note">{r.brief}</p>
           {r.ref_files?.length > 0 && <RefFiles paths={r.ref_files} />}</>
       )} />}
+    </>
+  )
+}
+
+// AI 상담 대화 기록 (최근 50건)
+async function logApi(method, qs = '') {
+  const { data } = await supabase.auth.getSession()
+  const r = await fetch(`/api/chat-logs${qs}`, { method, headers: { authorization: `Bearer ${data.session?.access_token}` } })
+  if (!r.ok) throw new Error(r.status === 403 ? 'admin only' : '기록을 불러오지 못했어요.')
+  return r.json()
+}
+function ChatLogs() {
+  const { toast } = useUi()
+  const [d, setD] = useState(null)
+  const [open, setOpen] = useState(null)
+  const load = () => logApi('GET').then(setD).catch((e) => { setD({ rows: [], err: errMsg(e) }) })
+  useEffect(() => { load() }, [])
+  const del = async (id) => {
+    if (!confirm('이 대화 기록을 삭제할까요? 되돌릴 수 없어요.')) return
+    try { await logApi('DELETE', `?id=${id}`); toast('삭제했어요.'); load() } catch (e) { toast(errMsg(e)) }
+  }
+  if (!d) return <div className="skeleton" style={{ height: 200 }} />
+  if (d.err) return <Empty>{d.err}</Empty>
+  if (!d.rows.length) return <Empty>아직 AI 상담 기록이 없어요.</Empty>
+  return (
+    <>
+      {d.total > d.rows.length && <p className="muted">전체 {d.total}건 중 최근 {d.rows.length}건이에요.</p>}
+      <div className="atable">
+        {d.rows.map((c) => (
+          <div key={c.id} className="arow">
+            <div className="arow-main">
+              <b>{c.messages[0]?.content.slice(0, 60)}</b>
+              <small className="muted">{dt(c.started)} · 질문 {c.messages.filter((m) => m.role === 'user').length}개</small>
+              {open === c.id && c.messages.map((m, i) => <p key={i} className="req-note"><b>{m.role === 'user' ? '고객' : 'AI'}</b> {m.content}</p>)}
+            </div>
+            <div className="arow-act">
+              <button className="abtn sm" onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? '접기' : '대화 보기'}</button>
+              <button className="abtn sm danger" onClick={() => del(c.id)}>삭제</button>
+            </div>
+          </div>
+        ))}
+      </div>
     </>
   )
 }

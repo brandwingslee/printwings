@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@netlify/blobs": "^11.1.14",
     "@supabase/supabase-js": "^2.49.0",
     "dompurify": "^3.5.1",
     "marked": "^18.4.1",

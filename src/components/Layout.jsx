@@ -4,6 +4,7 @@ import { supabase, errMsg, asset, img, lines } from '../supabase'
 import { useAuth } from '../auth'
 import { useSettings } from '../settings'
 import { useUi } from './ui'
+import AiChat, { isEmail, isPhone } from './AiChat'
 import { MEGA } from '../catalog'
 
 export const NAV = [
@@ -263,10 +264,23 @@ function PhonePop({ cs, onClose }) {
 }
 
 const CHAT_TOPICS = ['명함 · 스티커 가격', '대량 · 단체 주문', '디자인 의뢰']
-const isEmail = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)
-const isPhone = (v) => /^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(v)
+let aiOn = null // 서버에 AI 상담이 켜져 있는지 (한 번만 확인)
 
+// 바로채팅: AI 상담이 켜져 있으면 AI 채팅, 아니면 접수 양식
 function ChatPop({ brand, onClose }) {
+  const [on, setOn] = useState(aiOn)
+  useEffect(() => {
+    if (aiOn !== null) return
+    let live = true
+    fetch('/api/chat', { signal: AbortSignal.timeout?.(5000) }).then((r) => r.json()).then((d) => { aiOn = d.enabled === true }).catch(() => { /* 접수 양식으로 */ }).finally(() => live && setOn(aiOn === true))
+    return () => { live = false }
+  }, [])
+  if (on === null) return <FabPop title={`${brand} 상담`} onClose={onClose} className="fab-pop-chat"><div className="fab-pop-body"><p className="chat-bubble">상담창을 여는 중이에요…</p></div></FabPop>
+  if (!on) return <ChatForm brand={brand} onClose={onClose} />
+  return <FabPop title={`${brand} AI 상담`} sub="AI가 바로 답하고, 필요하면 담당자가 연락드려요" onClose={onClose} className="fab-pop-chat"><AiChat brand={brand} sendIcon={PI.send} /></FabPop>
+}
+
+function ChatForm({ brand, onClose }) {
   const { user, profile } = useAuth()
   const [name, setName] = useState(profile?.name || '')
   const [contact, setContact] = useState(profile?.phone || user?.email || '')
