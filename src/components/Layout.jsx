@@ -318,12 +318,12 @@ function ChatPop({ brand, onClose }) {
   )
 }
 
-function KakaoPop({ brand, kakao, email, onClose, onQuote, onChat }) {
+function KakaoPop({ kakao, email, onClose, onQuote, onChat }) {
   return (
     <FabPop title="카카오톡 1:1 상담" onClose={onClose}>
       <div className="fab-pop-body">
         {kakao
-          ? <p className="kp-text">카카오톡에서 <b>@{brand}</b> 채널을 통해 파일 · 레퍼런스 이미지를 간편하게 주고받으며 상담하실 수 있습니다.</p>
+          ? <p className="kp-text">카카오톡에서 <b>@프린트윙스</b> 채널을 통해 파일 · 레퍼런스 이미지를 간편하게 주고받으며 상담하실 수 있습니다.</p>
           : <p className="kp-text">카카오톡 채널은 준비 중이에요. 지금은 <b>실시간 상담</b>이나 <b>견적폼</b>으로 문의해 주시면 빠르게 답변드릴게요.</p>}
         {email && <p className="kp-mail">이메일 문의: <a href={`mailto:${email}`}>{email}</a></p>}
         <div className="pp-actions">
@@ -366,7 +366,7 @@ export function FloatingMenu() {
     <div className="fab-wrap" ref={ref}>
       {pop === 'phone' && <PhonePop cs={st.cs} onClose={() => setPop(null)} />}
       {pop === 'chat' && <ChatPop brand={brand} onClose={() => setPop(null)} />}
-      {pop === 'kakao' && <KakaoPop brand={brand} kakao={st.social.kakao} email={st.cs.email} onClose={() => setPop(null)} onQuote={quote} onChat={() => setPop('chat')} />}
+      {pop === 'kakao' && <KakaoPop kakao={st.social.kakao} email={st.cs.email} onClose={() => setPop(null)} onQuote={quote} onChat={() => setPop('chat')} />}
       <nav className="fab" aria-label="빠른 상담">
         {items.map((it) => (
           <button key={it.key} type="button" className={`fab-btn fab-${it.key} ${pop === it.key ? 'on' : ''}`} title={it.title}
