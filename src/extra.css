@@ -50,7 +50,7 @@
 .fab-btn.fab-kakao i svg text { fill: var(--ink) !important; }
 .fab-btn.fab-kakao:hover i svg text { fill: var(--accent) !important; }
 @media (max-width: 900px) {
-  .fab { top: auto; bottom: 16px; right: 12px; transform: none; gap: 8px; }
+  .fab { top: auto; bottom: 76px; right: 12px; transform: none; gap: 8px; }
   .fab-btn { width: 58px; height: 58px; gap: 2px; }
   .fab-btn i, .fab-btn i svg { width: 20px; height: 20px; }
   .fab-btn span { font-size: 10px; }
@@ -100,8 +100,13 @@
 .chat-err { color: #d93a12; font-size: 12px; }
 
 @media (max-width: 900px) {
-  .fab-pop { top: auto; bottom: 16px; right: 80px; transform: none; width: auto; left: 12px; max-width: 380px; margin-left: auto; animation: none; }
+  .fab-pop { top: auto; bottom: 76px; right: 80px; transform: none; width: auto; left: 12px; max-width: 380px; margin-left: auto; animation: none; max-height: calc(100vh - 92px); overflow-y: auto; }
   .pp-num { font-size: 26px; }
   .chat-log { max-height: 40vh; }
 }
 @media print { .fab, .fab-pop { display: none; } }
+/* Netlify badge (bottom right, 64px high) must not cover the menu or popups on short windows */
+@media (min-width: 901px) and (max-height: 700px) {
+  .fab-pop { top: auto; bottom: 76px; transform: none; animation: none; max-height: calc(100vh - 92px); overflow-y: auto; }
+}
+@media (min-width: 901px) and (max-height: 500px) { .fab { top: auto; bottom: 76px; transform: none; } }
